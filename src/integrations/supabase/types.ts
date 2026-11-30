@@ -3368,6 +3368,8 @@ export type Database = {
         Args: { _kind: string; _search?: string }
         Returns: Json
       }
+      finance_management_month: { Args: { _month: string; _page?: number }; Returns: Json }
+      finance_manual_action: { Args: { _payload: Json }; Returns: string }
       finance_query: { Args: { _filters?: Json }; Returns: Json }
       finance_receipt_action: { Args: { _payload: Json }; Returns: string }
       get_attendance_pricing: { Args: never; Returns: Json }

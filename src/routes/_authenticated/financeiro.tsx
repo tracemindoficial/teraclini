@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FinancePage } from "@/components/finance/FinancePage";
-import { financeOptions } from "@/lib/data/finance";
 export const Route = createFileRoute("/_authenticated/financeiro")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(financeOptions()),
   head: () => ({
     meta: [
       { title: "Financeiro profissional — TeraClini" },

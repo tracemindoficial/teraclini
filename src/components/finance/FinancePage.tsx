@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
@@ -14,7 +13,6 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  financeOptions,
   useFinance,
   useFinanceLookup,
   fetchFinance,
@@ -22,10 +20,35 @@ import {
 } from "@/lib/data/finance";
 import { currency, csvCell } from "@/lib/finance-rules";
 import { FinanceLedger } from "./FinanceLedger";
+import { FinanceMonthPanel } from "./FinanceMonthPanel";
 import { METHODS, STATUS } from "./ReceiptDialog";
 export function FinancePage() {
-  useSuspenseQuery(financeOptions());
-  const [tab, setTab] = useState("summary");
+  const [tab, setTab] = useState("month");
+
+  return (
+    <AppShell title="Financeiro">
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="mb-6 flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+          {[
+            ["month", "Visão mensal"],
+            ["summary", "Títulos"],
+            ["receipts", "Recebimentos"],
+            ["pending", "Pendentes"],
+            ["packages", "Pacotes"],
+            ["reports", "Relatórios"],
+          ].map(([value, label]) => (
+            <TabsTrigger key={value} value={value} className="px-4 py-2">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      {tab === "month" ? <FinanceMonthPanel /> : <ClinicalFinance tab={tab} />}
+    </AppShell>
+  );
+}
+
+function ClinicalFinance({ tab }: { tab: string }) {
   const [filters, setFilters] = useState<FinanceFilters>({});
   const [patientSearch, setPatientSearch] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -78,34 +101,13 @@ export function FinancePage() {
   }
   const s = summary.data?.summary;
   return (
-    <AppShell
-      title="Financeiro"
-      action={
-        tab === "reports" ? (
-          <Button variant="outline" onClick={download} disabled={exporting} className="gap-2">
-            <Download className="size-4" />
-            <span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar CSV"}</span>
-          </Button>
-        ) : undefined
-      }
-    >
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-6 flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
-          {(
-            [
-              ["summary", "Resumo"],
-              ["receipts", "Recebimentos"],
-              ["pending", "Pendentes"],
-              ["packages", "Pacotes"],
-              ["reports", "Relatórios"],
-            ] as const
-          ).map(([v, l]) => (
-            <TabsTrigger key={v} value={v} className="px-4 py-2">
-              {l}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+    <>
+      {tab === "reports" && (
+        <Button variant="outline" onClick={download} disabled={exporting} className="mb-4 gap-2">
+          <Download className="size-4" />
+          {exporting ? "Exportando…" : "Exportar CSV de recebimentos"}
+        </Button>
+      )}
       <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Input
           type="date"
@@ -219,7 +221,7 @@ export function FinancePage() {
         receipts={tab === "receipts" || tab === "reports"}
         filters={{ ...filters, pending_only: tab === "pending", packages_only: tab === "packages" }}
       />
-    </AppShell>
+    </>
   );
 }
 function Filter({
