@@ -4,17 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useManualMovementAction } from "@/lib/data/finance-management";
+import { useFinanceOrganization, useManualMovementAction } from "@/lib/data/finance-management";
 import {
-  EXPENSE_CATEGORIES, EXPENSE_TYPES, INCOME_CATEGORIES, MOVEMENT_KINDS, PAYMENT_METHODS,
+  EXPENSE_TYPES, MOVEMENT_KINDS, PAYMENT_METHODS,
   financeToday, parseMovementCents, type Movement, type MovementKind,
 } from "@/lib/finance-management";
+import { categorySelection, movementCategoryLabel } from "@/lib/finance-organization";
+import { CategoryField, financeSelectClass } from "./CategoryField";
+import { MovementReceipts } from "./MovementReceipts";
 
 export function MovementDialog({ kind, month, movement, onClose }: {
   kind: MovementKind; month: string; movement?: Movement; onClose: () => void;
 }) {
   const today = financeToday();
   const [classification, setClassification] = useState(kind);
+  const [category, setCategory] = useState(movement?.category_id ?? movement?.category ?? "");
+  const organization = useFinanceOrganization();
   const [status, setStatus] = useState(movement?.paid_on ? "paid" : "pending");
   const [booked, setBooked] = useState(movement?.booked_on ?? (today.startsWith(month) ? today : `${month}-01`));
   const [paid, setPaid] = useState(movement?.paid_on ?? "");
@@ -31,7 +36,7 @@ export function MovementDialog({ kind, month, movement, onClose }: {
     const value = (key: string) => String(form.get(key) ?? "").trim();
     const cents = parseMovementCents(value("amount"));
     if (cents === null) return setFormError("Informe um valor maior que zero, com até duas casas decimais.");
-    if (!value("description") || !value("category")) return setFormError("Informe a descrição e selecione uma categoria.");
+    if (!value("description") || !category) return setFormError("Informe a descrição e selecione uma categoria.");
     if (status === "paid" && (!paid || paid > today || !value("method"))) {
       return setFormError("Informe a data e a forma do pagamento ou recebimento. A data não pode estar no futuro.");
     }
@@ -40,7 +45,7 @@ export function MovementDialog({ kind, month, movement, onClose }: {
       await action.mutateAsync({
         action: movement ? "edit" : "create", id, updated_at: movement?.updated_at ?? null,
         movement: {
-          kind: classification, description: value("description"), category: value("category"),
+          kind: classification, description: value("description"), ...categorySelection(category),
           amount_cents: cents, booked_on: booked, paid_on: status === "paid" ? paid : null,
           method: value("method") || null, expense_type: income ? null : value("expense_type"),
           establishment: income ? null : value("establishment"), notes: value("notes"),
@@ -70,9 +75,11 @@ export function MovementDialog({ kind, month, movement, onClose }: {
                 <Choice value={classification} onChange={(v) => setClassification(v as MovementKind)} options={Object.entries(MOVEMENT_KINDS).filter(([id]) => id !== "income")} />
               </Field>
             )}
-            <Field label="Categoria">
-              <Choice name="category" initial={movement?.category ?? ""} placeholder="Selecione uma categoria" required options={Object.entries(income ? INCOME_CATEGORIES : EXPENSE_CATEGORIES)} />
-            </Field>
+            <CategoryField direction={income ? "income" : "expense"} categories={organization.data?.categories ?? []}
+              usage={organization.data?.usage ?? {}} value={category} onChange={setCategory}
+              fallback={movement && movementCategoryLabel(movement)} />
+            {movement?.recurrence_id && <p className="text-xs text-muted-foreground sm:col-span-2">Esta movimentação veio de uma recorrência. As alterações aqui valem só para esta ocorrência.</p>}
+            {organization.error && <p role="status" className="text-xs text-muted-foreground sm:col-span-2">Não foi possível carregar as categorias próprias e sugestões. As categorias padrão continuam disponíveis.</p>}
             <Field label="Valor (R$)"><Input name="amount" inputMode="decimal" placeholder="0,00" defaultValue={movement ? (movement.amount_cents / 100).toFixed(2).replace(".", ",") : ""} maxLength={11} required /></Field>
             <Field label={income ? "Data prevista da receita" : "Data da compra ou movimentação"}>
               <Input type="date" min="1900-01-01" max="2199-12-31" value={booked} onChange={(e) => setBooked(e.target.value)} required />
@@ -96,6 +103,9 @@ export function MovementDialog({ kind, month, movement, onClose }: {
             </div>
           </fieldset>
         </form>
+        {movement?.receipt_prefix ? <MovementReceipts prefix={movement.receipt_prefix} /> : !movement && (
+          <p className="mt-4 text-xs text-muted-foreground">Para anexar um comprovante, salve a movimentação e abra seus detalhes na lista.</p>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -111,7 +121,7 @@ function Choice({ name, initial, value, onChange, placeholder, required, options
 }) {
   return (
     <select name={name} defaultValue={initial} value={value} onChange={onChange ? (e) => onChange(e.target.value) : undefined} required={required}
-      className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      className={financeSelectClass}>
       {placeholder && <option value="">{placeholder}</option>}
       {options.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
     </select>

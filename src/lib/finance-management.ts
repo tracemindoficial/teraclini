@@ -56,6 +56,12 @@ export type Movement = {
   establishment: string | null;
   notes: string | null;
   updated_at: string;
+  category_id?: string | null;
+  category_label?: string | null;
+  category_standard_parent?: string | null;
+  recurrence_id?: string | null;
+  occurrence_on?: string | null;
+  receipt_prefix?: string;
 };
 
 export type MonthTotals = {

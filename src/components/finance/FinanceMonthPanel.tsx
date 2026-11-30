@@ -7,10 +7,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useFinanceMonth, useManualMovementAction } from "@/lib/data/finance-management";
 import {
   EXPENSE_TYPES, MOVEMENT_KINDS, PAYMENT_METHODS, financeToday,
-  monthlyResult, monthlyVariation, movementCategory, type Movement, type MovementKind,
+  monthlyResult, monthlyVariation, type Movement, type MovementKind,
 } from "@/lib/finance-management";
+import { movementCategoryLabel } from "@/lib/finance-organization";
 import { currency } from "@/lib/finance-rules";
 import { MovementDialog } from "./MovementDialog";
+import { FinanceOrganizationDialog, type OrganizationMode } from "./FinanceOrganizationDialog";
 
 const dateLabel = (date: string) => date.split("-").reverse().join("/");
 const percent = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
@@ -19,6 +21,7 @@ export function FinanceMonthPanel() {
   const [month, setMonth] = useState(() => financeToday().slice(0, 7));
   const [page, setPage] = useState(1);
   const [selection, setSelection] = useState<{ kind: MovementKind; movement?: Movement }>();
+  const [organization, setOrganization] = useState<OrganizationMode>();
   const report = useFinanceMonth(month, page);
   const action = useManualMovementAction();
   const current = report.data?.current;
@@ -97,9 +100,13 @@ export function FinanceMonthPanel() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="manual-finance-title" className="font-display text-lg font-semibold">Movimentações manuais</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Valores da agenda e de pacotes continuam nas outras abas; não lance o mesmo recebimento de novo.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Lançamentos avulsos e recorrentes. Valores da agenda e de pacotes continuam nas outras abas.</p>
           </div>
-          <Button variant="outline" onClick={() => setSelection({ kind: "operating" })}><Plus className="size-4" /> Adicionar despesa</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setOrganization("categories")}>Categorias financeiras</Button>
+            <Button variant="outline" onClick={() => setOrganization("recurrences")}>Despesas recorrentes</Button>
+            <Button variant="outline" onClick={() => setSelection({ kind: "operating" })}><Plus className="size-4" /> Adicionar despesa</Button>
+          </div>
         </div>
         {report.data && (report.data.rows.length ? (
           <ul className="mt-4 divide-y border-y">
@@ -110,7 +117,7 @@ export function FinanceMonthPanel() {
                 </div>
                 <div className="min-w-0 flex-1 basis-40">
                   <p className="break-words text-sm font-semibold">{row.description}</p>
-                  <p className="text-xs text-muted-foreground">{dateLabel(row.reference_on)} · {MOVEMENT_KINDS[row.kind]} · {movementCategory(row.kind, row.category)}{row.expense_type ? ` · ${EXPENSE_TYPES[row.expense_type]}` : ""}</p>
+                  <p className="text-xs text-muted-foreground">{dateLabel(row.reference_on)} · {MOVEMENT_KINDS[row.kind]} · {movementCategoryLabel(row)}{row.expense_type ? ` · ${EXPENSE_TYPES[row.expense_type]}` : ""}{row.recurrence_id ? " · Recorrência" : ""}</p>
                 </div>
                 <div className="min-w-24 text-right text-sm">
                   <p className="font-semibold tabular-nums">{currency(row.amount_cents)}</p>
@@ -133,6 +140,7 @@ export function FinanceMonthPanel() {
         )}
       </section>
       {selection && <MovementDialog {...selection} month={month} onClose={() => setSelection(undefined)} />}
+      {organization && <FinanceOrganizationDialog mode={organization} onClose={() => setOrganization(undefined)} />}
     </div>
   );
 }
