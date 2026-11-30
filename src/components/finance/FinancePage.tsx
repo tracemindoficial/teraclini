@@ -21,9 +21,13 @@ import {
 import { currency, csvCell } from "@/lib/finance-rules";
 import { FinanceLedger } from "./FinanceLedger";
 import { FinanceMonthPanel } from "./FinanceMonthPanel";
+import { FinanceReportPanel } from "./FinanceReportPanel";
+import { financeToday } from "@/lib/finance-management";
 import { METHODS, STATUS } from "./ReceiptDialog";
 export function FinancePage() {
   const [tab, setTab] = useState("month");
+  const [month, setMonth] = useState(() => financeToday().slice(0, 7));
+  const [showClinicalReport, setShowClinicalReport] = useState(false);
 
   return (
     <AppShell title="Financeiro">
@@ -35,7 +39,7 @@ export function FinancePage() {
             ["receipts", "Recebimentos"],
             ["pending", "Pendentes"],
             ["packages", "Pacotes"],
-            ["reports", "Relatórios"],
+            ["reports", "Relatório financeiro"],
           ].map(([value, label]) => (
             <TabsTrigger key={value} value={value} className="px-4 py-2">
               {label}
@@ -43,7 +47,15 @@ export function FinancePage() {
           ))}
         </TabsList>
       </Tabs>
-      {tab === "month" ? <FinanceMonthPanel /> : <ClinicalFinance tab={tab} />}
+      {tab === "month" ? (
+        <FinanceMonthPanel month={month} onMonthChange={setMonth} />
+      ) : tab === "reports" ? (
+        <FinanceReportPanel month={month} onMonthChange={setMonth} clinicalExport={
+          showClinicalReport ? <ClinicalFinance tab="reports" /> : (
+            <Button variant="outline" onClick={() => setShowClinicalReport(true)}>Abrir consulta de recebimentos</Button>
+          )
+        } />
+      ) : <ClinicalFinance tab={tab} />}
     </AppShell>
   );
 }

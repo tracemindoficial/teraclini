@@ -2319,6 +2319,34 @@ export type Database = {
           },
         ]
       }
+      professional_manual_movements: {
+        Row: {
+          account_id: string
+          amount_cents: number
+          booked_on: string
+          category: string
+          category_id: string | null
+          created_at: string
+          created_by: string
+          description: string
+          establishment: string | null
+          expense_type: string | null
+          id: string
+          kind: string
+          method: string | null
+          notes: string | null
+          occurrence_on: string | null
+          paid_on: string | null
+          recurrence_id: string | null
+          recurrence_override: boolean
+          recurrence_suppressed: boolean
+          updated_at: string
+          voided_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       professional_receipts: {
         Row: {
           account_id: string
@@ -3369,6 +3397,7 @@ export type Database = {
         Returns: Json
       }
       finance_create_category: { Args: { _payload: Json }; Returns: string }
+      finance_detailed_report: { Args: { _month: string }; Returns: Json }
       finance_management_month: { Args: { _month: string; _page?: number }; Returns: Json }
       finance_manual_action: { Args: { _payload: Json }; Returns: string }
       finance_organization: { Args: never; Returns: Json }

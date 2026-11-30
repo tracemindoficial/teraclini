@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useFinanceMonth, useManualMovementAction } from "@/lib/data/finance-management";
 import {
-  EXPENSE_TYPES, MOVEMENT_KINDS, PAYMENT_METHODS, financeToday,
+  EXPENSE_TYPES, MOVEMENT_KINDS, PAYMENT_METHODS,
   monthlyResult, monthlyVariation, type Movement, type MovementKind,
 } from "@/lib/finance-management";
 import { movementCategoryLabel } from "@/lib/finance-organization";
@@ -17,8 +17,7 @@ import { FinanceOrganizationDialog, type OrganizationMode } from "./FinanceOrgan
 const dateLabel = (date: string) => date.split("-").reverse().join("/");
 const percent = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
 
-export function FinanceMonthPanel() {
-  const [month, setMonth] = useState(() => financeToday().slice(0, 7));
+export function FinanceMonthPanel({ month, onMonthChange }: { month: string; onMonthChange: (month: string) => void }) {
   const [page, setPage] = useState(1);
   const [selection, setSelection] = useState<{ kind: MovementKind; movement?: Movement }>();
   const [organization, setOrganization] = useState<OrganizationMode>();
@@ -63,7 +62,7 @@ export function FinanceMonthPanel() {
             Mês e ano de referência
             <Input type="month" value={month} min="1900-01" max="2199-12" onChange={(event) => {
               if (/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(event.target.value)) {
-                setMonth(event.target.value);
+                onMonthChange(event.target.value);
                 setPage(1);
               }
             }} />

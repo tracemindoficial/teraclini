@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { MonthTotals, Movement } from "@/lib/finance-management";
+import { movementCategory } from "@/lib/finance-management";
+import type { FinanceReport } from "@/lib/finance-report";
 import {
   FINANCE_RECEIPT_BUCKET, FINANCE_RECEIPT_MAX, FINANCE_RECEIPT_TYPES, receiptObjectName,
   type FinanceCategory, type FinanceRecurrence,
@@ -25,6 +27,40 @@ export function useFinanceMonth(month: string, page: number) {
       });
       if (error) throw new Error(error.message);
       return data as unknown as MonthData;
+    },
+  });
+}
+
+export function useFinanceReport(month: string) {
+  return useQuery({
+    queryKey: [...queryKeys.finance, "detailed-report", month],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("finance_detailed_report", { _month: `${month}-01` });
+      if (error) throw new Error(error.message);
+      const report = data as unknown as Omit<FinanceReport, "rows"> & {
+        rows: (Omit<FinanceReport["rows"][number], "category"> & { category: string | null; category_key: string | null })[];
+      };
+      return {
+        ...report,
+        rows: report.rows.map(({ category_key, ...row }) => ({
+          ...row,
+          category: row.category ?? (row.kind !== "clinical" && category_key ? movementCategory(row.kind, category_key) : "Sem categoria"),
+        })),
+      } satisfies FinanceReport;
+    },
+  });
+}
+
+export function useFinanceReportMovement(id?: string) {
+  return useQuery({
+    queryKey: [...queryKeys.finance, "report-movement", id],
+    enabled: !!id,
+    queryFn: async () => {
+      if (!id) return null;
+      const { data, error } = await supabase
+        .from("professional_manual_movements").select("*").eq("id", id).is("voided_at", null).single();
+      if (error) throw new Error("Não foi possível abrir esta movimentação.");
+      return { ...data, receipt_prefix: `${data.account_id}/${data.id}` } as unknown as Movement;
     },
   });
 }
